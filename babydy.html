@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Baby Dy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f3ff;color:#444}
+header{background:#b9a5e8;color:white;text-align:center;padding:22px 12px}
+header h1{margin:0}
+nav{background:#d9f3e5;padding:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+button{cursor:pointer;border:0;border-radius:7px;padding:10px 14px}
+nav button,.main-btn{background:#9277c9;color:white}
+.mint-btn{background:#79b99a;color:white}
+.danger-btn{background:#d97979;color:white}
+button:hover{opacity:.86}
+button:disabled{opacity:.4;cursor:not-allowed}
+.container{max-width:1100px;margin:auto;padding:16px}
+.section{display:none}
+.section.active{display:block}
+.welcome{background:#e4dafa;padding:20px;border-radius:12px;text-align:center;margin-bottom:18px}
+input,select,textarea{width:100%;padding:11px;margin:7px 0 12px;border:1px solid #d5c8ed;border-radius:7px;font-size:15px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.product,.card{background:white;border-radius:12px;padding:15px;box-shadow:0 2px 8px #00000012;margin-bottom:14px}
+.product{text-align:center}
+.product img{width:100%;height:165px;object-fit:contain;background:#fafafa;border-radius:8px}
+.product h3{color:#8066b7}
+.price{color:#6c9f80;font-weight:bold;font-size:18px}
+.stock,.small-text{font-size:13px;color:#777}
+.account-status{background:#e4dafa;padding:12px;border-radius:8px;margin-bottom:15px}
+.cart-item,.order{border-bottom:1px solid #eee;padding:12px 0}
+.order{border:1px solid #ddd;border-radius:8px;background:white;padding:14px;margin:12px 0}
+.order.cancelled{opacity:.65}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:bold;background:#d9f3e5;color:#3f7a5c}
+.badge.cancelled{background:#f8dcdc;color:#a04545}
+#confirmation{display:none;background:#d9f3e5;padding:18px;border-radius:10px;margin-top:15px}
+footer{background:#b9a5e8;color:white;text-align:center;padding:16px;margin-top:25px}
+.dialog{display:none;position:fixed;inset:0;background:#0007;z-index:50;align-items:center;justify-content:center;padding:16px}.dialog.show{display:flex}.dialog .card{max-width:380px;text-align:center;margin:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#444;color:#fff;padding:12px 18px;border-radius:8px;z-index:60;display:none;max-width:90%;text-align:center}#toast.show{display:block}
+@media(max-width:500px){.container{padding:11px}nav button{font-size:12px;padding:9px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Baby Dy</h1>
+  <p>Your Online Makeup Destination!</p>
+</header>
+
+<nav>
+  <button onclick="showSection('home')">Home</button>
+  <button onclick="showSection('products')">Products</button>
+  <button onclick="showSection('cart')">Cart (<span id="cartCount">0</span>)</button>
+  <button onclick="showSection('account')">My Account</button>
+  <button onclick="showSection('history')">Order History</button>
+  <button onclick="showSection('about')">About</button>
+</nav>
+
+<div class="container">
+<section id="home" class="section active">
+  <div class="welcome">
+    <h2>Welcome to Baby Dy!</h2>
+    <p>Find affordable and quality makeup here.</p>
+    <button class="main-btn" onclick="showSection('products')">Shop Now</button>
+  </div>
+  <div class="card">
+    <h2>Online Shopping Made Easy</h2>
+    <p>Browse our makeup, add your favorites to the cart, place a simulated order, and cancel it anytime from your order history while it is still placed.</p>
+  </div>
+</section>
+
+<section id="products" class="section">
+  <h2>Our Products</h2>
+  <input id="searchInput" type="text" placeholder="Search products..." oninput="displayProducts()">
+  <div id="productList" class="products"></div>
+</section>
+
+<section id="cart" class="section">
+  <h2>My Shopping Cart</h2>
+  <div class="card">
+    <div id="cartItems"></div>
+    <h3 id="cartTotal">Total: ₱0.00</h3>
+    <button class="main-btn" onclick="goToCheckout()">Proceed to Checkout</button>
+    <button class="mint-btn" onclick="clearCart()">Clear Cart</button>
+  </div>
+  <div id="checkoutCard" class="card" style="display:none">
+    <h2>Checkout</h2>
+    <form id="checkoutForm">
+      <label>Full Name</label>
+      <input id="fullName" required>
+      <label>Email</label>
+      <input id="email" type="email" required>
+      <label>Shipping Address</label>
+      <textarea id="address" rows="3" required></textarea>
+      <label>Payment Method</label>
+      <select id="payment" required>
+        <option value="">Select payment method</option>
+        <option>Cash on Delivery (COD)</option>
+        <option>E-Wallet (Demo)</option>
+        <option>Bank Transfer (Demo)</option>
+      </select>
+      <button class="main-btn" type="submit">Place Order</button>
+      <button class="danger-btn" type="button" onclick="hideCheckout()">Cancel</button>
+    </form>
+    <p class="small-text">This is a school-project demonstration. No real payment is processed.</p>
+  </div>
+  <div id="confirmation"></div>
+</section>
+
+<section id="account" class="section">
+  <h2>My Account</h2>
+  <div id="accountStatus" class="account-status">You are not logged in.</div>
+  <div id="loggedOutArea" class="card">
+    <h3>Register</h3>
+    <form id="registerForm">
+      <label>Full Name</label>
+      <input id="regName" required>
+      <label>Email</label>
+      <input id="regEmail" type="email" required>
+      <label>Password</label>
+      <input id="regPassword" type="password" minlength="4" required>
+      <button class="main-btn" type="submit">Create Account</button>
+    </form>
+    <hr>
+    <h3>Login</h3>
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="loginEmail" type="email" required>
+      <label>Password</label>
+      <input id="loginPassword" type="password" required>
+      <button class="mint-btn" type="submit">Login</button>
+    </form>
+    <p class="small-text">Demo account system only. Do not use a real password.</p>
+  </div>
+  <div id="loggedInArea" class="card" style="display:none">
+    <h3 id="accountName"></h3>
+    <p id="accountEmail"></p>
+    <button class="mint-btn" onclick="showSection('history')">View My Orders</button>
+    <button class="danger-btn" onclick="logout()">Logout</button>
+  </div>
+</section>
+
+<section id="history" class="section">
+  <h2>My Order History</h2>
+  <div id="historyContent" class="card"></div>
+</section>
+
+<section id="about" class="section">
+  <div class="card">
+    <h2>About Baby Dy</h2>
+    <p>Baby Dy is a simple online makeup shop created for a school project.</p>
+    <p>Customers can browse products, create an account, add items to a cart, place simulated orders, and cancel orders.</p>
+  </div>
+</section>
+</div>
+
+<footer>
+  <p>© 2026 Baby Dy | All Rights Reserved</p>
+</footer>
+
+<div id="dialog" class="dialog"><div class="card"><p id="dialogMsg"></p><button class="danger-btn" id="dialogYes">Yes, cancel it</button> <button class="mint-btn" id="dialogNo">No, keep it</button></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+// In-page message and confirm boxes (browser alert/confirm are blocked on hosted pages).
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),3000);}
+window.alert = toast;
+function askConfirm(msg,onYes){
+  const d=document.getElementById("dialog");
+  document.getElementById("dialogMsg").textContent=msg;
+  d.classList.add("show");
+  document.getElementById("dialogYes").onclick=()=>{d.classList.remove("show");onYes();};
+  document.getElementById("dialogNo").onclick=()=>d.classList.remove("show");
+}
+
+// Simple placeholder pictures. Replace with your own photos, e.g. "images/lipstick.jpg".
+function ph(shape,color){
+  const g={
+    tube:`<rect x='175' y='50' width='50' height='110' rx='8' fill='${color}'/><rect x='165' y='160' width='70' height='80' rx='6' fill='#2b2b2b'/>`,
+    bottle:`<rect x='185' y='50' width='30' height='40' fill='#2b2b2b'/><rect x='155' y='90' width='90' height='150' rx='14' fill='${color}'/>`,
+    compact:`<circle cx='200' cy='150' r='80' fill='#2b2b2b'/><circle cx='200' cy='150' r='62' fill='${color}'/>`,
+    pencil:`<g transform='rotate(-30 200 150)'><rect x='80' y='135' width='200' height='30' rx='4' fill='#2b2b2b'/><rect x='280' y='139' width='40' height='22' rx='4' fill='${color}'/></g>`
+  }[shape];
+  return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='#f8e6ee'/>${g}</svg>`);
+}
+const products = [
+ {id:1,name:"Velvet Matte Lipstick",description:"Rich, long-wear color with a soft matte finish.",price:349,image:ph("tube","#c2185b"),rating:4.9,sold:120,stock:10},
+ {id:2,name:"Glossy Lip Gloss",description:"Non-sticky shine in a sheer rosy pink.",price:249,image:ph("tube","#ff7aa8"),rating:4.8,sold:95,stock:10},
+ {id:3,name:"Liquid Foundation",description:"Medium coverage with a natural skin finish.",price:499,image:ph("bottle","#e8b894"),rating:4.8,sold:95,stock:10},
+ {id:4,name:"Peach Blush Compact",description:"Silky powder blush for a fresh flush.",price:299,image:ph("compact","#f4978e"),rating:4.7,sold:150,stock:10},
+ {id:5,name:"Eyeshadow Palette",description:"Twelve blendable neutral and rosy shades.",price:599,image:ph("compact","#a0526b"),rating:4.9,sold:85,stock:10},
+ {id:6,name:"Volume Mascara",description:"Lifts and separates lashes without clumping.",price:279,image:ph("tube","#2b2b2b"),rating:4.6,sold:110,stock:10},
+ {id:7,name:"Eyeliner Pencil",description:"Smooth, smudge-resistant liner in deep brown.",price:150,image:ph("pencil","#5a3a2e"),rating:4.8,sold:130,stock:10},
+ {id:8,name:"Setting Powder",description:"Translucent powder that keeps makeup in place.",price:349,image:ph("compact","#f1d9c4"),rating:4.7,sold:75,stock:10},
+ {id:9,name:"Glow Highlighter",description:"Champagne glow for cheekbones and brow bones.",price:329,image:ph("compact","#f5d98a"),rating:4.8,sold:90,stock:10},
+ {id:10,name:"Brow Gel",description:"Tinted gel that shapes and holds brows all day.",price:199,image:ph("tube","#7b5a46"),rating:4.9,sold:100,stock:10}
+];
+
+let cart = JSON.parse(localStorage.getItem("babyDyCart") || "[]");
+let users = JSON.parse(localStorage.getItem("babyDyUsers") || "[]");
+let currentUserEmail = localStorage.getItem("babyDyCurrentUser") || "";
+
+// Stock intentionally resets to 10 whenever the page is refreshed.
+products.forEach(product => product.stock = 10);
+
+function saveCart(){ localStorage.setItem("babyDyCart",JSON.stringify(cart)); }
+function saveUsers(){ localStorage.setItem("babyDyUsers",JSON.stringify(users)); }
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[character]));
+}
+function getCurrentUser(){
+  return users.find(user => user.email.toLowerCase() === currentUserEmail.toLowerCase()) || null;
+}
+function showSection(sectionId){
+  document.querySelectorAll(".section").forEach(section => section.classList.remove("active"));
+  document.getElementById(sectionId).classList.add("active");
+  if(sectionId === "history") displayHistory();
+  if(sectionId === "account") updateAccountDisplay();
+}
+function displayProducts(){
+  const list = document.getElementById("productList");
+  const search = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  const filtered = products.filter(product =>
+    product.name.toLowerCase().includes(search) ||
+    product.description.toLowerCase().includes(search)
+  );
+  if(filtered.length === 0){
+    list.innerHTML = "<p>No products found.</p>";
+    return;
+  }
+  list.innerHTML = filtered.map(product => `
+    <div class="product">
+      <img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" onerror="this.style.display='none'">
+      <h3>${escapeHTML(product.name)}</h3>
+      <p>${escapeHTML(product.description)}</p>
+      <p>⭐ ${product.rating} | ${product.sold} sold</p>
+      <p class="price">₱${product.price.toFixed(2)}</p>
+      <p class="stock">Stock: ${product.stock}</p>
+      <button class="main-btn" onclick="addToCart(${product.id})" ${product.stock <= 0 ? "disabled" : ""}>Add to Cart</button>
+    </div>
+  `).join("");
+}
+function addToCart(id){
+  const product = products.find(item => item.id === id);
+  if(!product || product.stock <= 0){
+    alert("This product is out of stock.");
+    return;
+  }
+  const existing = cart.find(item => item.id === id);
+  if(existing){
+    if(existing.quantity >= product.stock){
+      alert("You cannot add more than the available stock.");
+      return;
+    }
+    existing.quantity++;
+  }else{
+    cart.push({id:product.id,name:product.name,price:product.price,quantity:1});
+  }
+  saveCart();
+  updateCart();
+}
+function updateCart(){
+  const container = document.getElementById("cartItems");
+  let total = 0;
+  let count = 0;
+  if(cart.length === 0){
+    container.innerHTML = "<p>Your cart is empty.</p>";
+  }else{
+    container.innerHTML = cart.map(item => {
+      const subtotal = item.price * item.quantity;
+      total += subtotal;
+      count += item.quantity;
+      return `
+        <div class="cart-item">
+          <strong>${escapeHTML(item.name)}</strong>
+          <p>₱${item.price.toFixed(2)} each</p>
+          <button class="mint-btn" onclick="changeQuantity(${item.id},-1)">−</button>
+          <strong>${item.quantity}</strong>
+          <button class="mint-btn" onclick="changeQuantity(${item.id},1)">+</button>
+          <button class="danger-btn" onclick="removeFromCart(${item.id})">Remove</button>
+          <p>Subtotal: ₱${subtotal.toFixed(2)}</p>
+        </div>`;
+    }).join("");
+  }
+  document.getElementById("cartTotal").textContent = "Total: ₱" + total.toFixed(2);
+  document.getElementById("cartCount").textContent = count;
+}
+function changeQuantity(id,amount){
+  const item = cart.find(product => product.id === id);
+  const product = products.find(product => product.id === id);
+  if(!item || !product) return;
+  const newQuantity = item.quantity + amount;
+  if(newQuantity < 1){ removeFromCart(id); return; }
+  if(newQuantity > product.stock){
+    alert("Only " + product.stock + " item(s) available.");
+    return;
+  }
+  item.quantity = newQuantity;
+  saveCart();
+  updateCart();
+}
+function removeFromCart(id){
+  cart = cart.filter(item => item.id !== id);
+  saveCart();
+  updateCart();
+}
+function clearCart(){
+  if(!cart.length) return;
+  askConfirm("Are you sure you want to clear your cart?", () => {
+    cart = [];
+    saveCart();
+    updateCart();
+  });
+}
+function goToCheckout(){
+  if(cart.length === 0){ alert("Your cart is empty."); return; }
+  if(!getCurrentUser()){
+    alert("Please register or log in before checking out.");
+    showSection("account");
+    return;
+  }
+  const user = getCurrentUser();
+  document.getElementById("fullName").value = user.name;
+  document.getElementById("email").value = user.email;
+  document.getElementById("checkoutCard").style.display = "block";
+  document.getElementById("confirmation").style.display = "none";
+}
+function hideCheckout(){ document.getElementById("checkoutCard").style.display = "none"; }
+
+document.getElementById("registerForm").addEventListener("submit",function(event){
+  event.preventDefault();
+  const name = document.getElementById("regName").value.trim();
+  const email = document.getElementById("regEmail").value.trim().toLowerCase();
+  const password = document.getElementById("regPassword").value;
+  if(users.some(user => user.email.toLowerCase() === email)){
+    alert("An account with this email already exists.");
+    return;
+  }
+  users.push({name,email,password,orders:[]});
+  saveUsers();
+  currentUserEmail = email;
+  localStorage.setItem("babyDyCurrentUser",email);
+  this.reset();
+  updateAccountDisplay();
+  alert("Account created successfully! You are now logged in.");
+});
+document.getElementById("loginForm").addEventListener("submit",function(event){
+  event.preventDefault();
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+  const user = users.find(item => item.email.toLowerCase() === email && item.password === password);
+  if(!user){ alert("Incorrect email or password."); return; }
+  currentUserEmail = user.email;
+  localStorage.setItem("babyDyCurrentUser",user.email);
+  this.reset();
+  updateAccountDisplay();
+  alert("Login successful. Welcome, " + user.name + "!");
+});
+function logout(){
+  currentUserEmail = "";
+  localStorage.removeItem("babyDyCurrentUser");
+  updateAccountDisplay();
+  alert("You have logged out.");
+  showSection("home");
+}
+function updateAccountDisplay(){
+  const user = getCurrentUser();
+  document.getElementById("accountStatus").textContent = user ? "Logged in as " + user.name : "You are not logged in.";
+  document.getElementById("loggedOutArea").style.display = user ? "none" : "block";
+  document.getElementById("loggedInArea").style.display = user ? "block" : "none";
+  if(user){
+    document.getElementById("accountName").textContent = "Hello, " + user.name + "!";
+    document.getElementById("accountEmail").textContent = "Email: " + user.email;
+  }
+  displayHistory();
+}
+function displayHistory(){
+  const container = document.getElementById("historyContent");
+  const user = getCurrentUser();
+  if(!user){
+    container.innerHTML = "<p>Please log in to view your order history.</p>";
+    return;
+  }
+  if(!user.orders || user.orders.length === 0){
+    container.innerHTML = "<p>You have no orders yet.</p>";
+    return;
+  }
+  container.innerHTML = [...user.orders].reverse().map(order => {
+    const cancelled = order.status === "Cancelled";
+    return `
+    <div class="order ${cancelled ? "cancelled" : ""}">
+      <h3>Order #${order.id}</h3>
+      <p><span class="badge ${cancelled ? "cancelled" : ""}">${cancelled ? "Cancelled" : "Placed"}</span></p>
+      <p><strong>Date:</strong> ${escapeHTML(order.date)}</p>
+      <p><strong>Payment:</strong> ${escapeHTML(order.payment)}</p>
+      <p><strong>Shipping address:</strong> ${escapeHTML(order.address)}</p>
+      <p><strong>Items:</strong></p>
+      <ul>${order.items.map(item => `<li>${escapeHTML(item.name)} × ${item.quantity} — ₱${(item.price * item.quantity).toFixed(2)}</li>`).join("")}</ul>
+      <h3>Total: ₱${order.total.toFixed(2)}</h3>
+      ${cancelled ? "" : `<button class="danger-btn" onclick="cancelOrder(${order.id})">Cancel Order</button>`}
+    </div>`;
+  }).join("");
+}
+function cancelOrder(orderId){
+  const user = getCurrentUser();
+  if(!user) return;
+  const order = (user.orders || []).find(o => o.id === orderId);
+  if(!order || order.status === "Cancelled") return;
+  askConfirm("Cancel order #" + orderId + "? This cannot be undone.", () => {
+  // Return the items to stock.
+  order.items.forEach(item => {
+    const product = products.find(p => p.id === item.id);
+    if(product) product.stock += item.quantity;
+  });
+  order.status = "Cancelled";
+  saveUsers();
+  displayProducts();
+  displayHistory();
+  alert("Order #" + orderId + " has been cancelled.");
+  });
+}
+document.getElementById("checkoutForm").addEventListener("submit",function(event){
+  event.preventDefault();
+  const user = getCurrentUser();
+  if(!user){
+    alert("Please log in before placing an order.");
+    showSection("account");
+    return;
+  }
+  const fullName = document.getElementById("fullName").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const address = document.getElementById("address").value.trim();
+  const payment = document.getElementById("payment").value;
+  if(!fullName || !email || !address || !payment){
+    alert("Please complete all required fields.");
+    return;
+  }
+  for(const item of cart){
+    const product = products.find(product => product.id === item.id);
+    if(!product || item.quantity > product.stock){
+      alert("Insufficient stock for " + item.name + ". Please update your cart.");
+      return;
+    }
+  }
+  const purchasedItems = cart.map(item => ({id:item.id,name:item.name,price:item.price,quantity:item.quantity}));
+  const finalTotal = cart.reduce((sum,item) => sum + item.price * item.quantity,0);
+
+  cart.forEach(item => {
+    const product = products.find(product => product.id === item.id);
+    product.stock -= item.quantity;
+  });
+
+  const order = {
+    id:Date.now(),
+    date:new Date().toLocaleString(),
+    items:purchasedItems,
+    total:finalTotal,
+    payment:payment,
+    address:address,
+    status:"Placed"
+  };
+  user.orders = user.orders || [];
+  user.orders.push(order);
+  saveUsers();
+
+  document.getElementById("confirmation").innerHTML = `
+    <h3>Order Confirmed!</h3>
+    <p>Thank you, <strong>${escapeHTML(fullName)}</strong>! Your order has been recorded.</p>
+    <p><strong>Email:</strong> ${escapeHTML(email)}</p>
+    <p><strong>Shipping Address:</strong> ${escapeHTML(address)}</p>
+    <p><strong>Payment Method:</strong> ${escapeHTML(payment)}</p>
+    <p><strong>Order Summary:</strong></p>
+    <ul>${purchasedItems.map(item => `<li>${escapeHTML(item.name)} × ${item.quantity} — ₱${(item.price * item.quantity).toFixed(2)}</li>`).join("")}</ul>
+    <h3>Order Total: ₱${finalTotal.toFixed(2)}</h3>
+    <p>You can cancel this order anytime in Order History.</p>
+    <p>This is a simulated checkout. No actual payment was made.</p>
+  `;
+
+  cart = [];
+  saveCart();
+  updateCart();
+  displayProducts();
+  displayHistory();
+  this.reset();
+  hideCheckout();
+  document.getElementById("confirmation").style.display = "block";
+});
+
+displayProducts();
+updateCart();
+updateAccountDisplay();
+</script>
+</body>
+</html>
