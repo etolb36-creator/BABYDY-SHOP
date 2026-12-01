@@ -1,2 +1,2 @@
-# BABYDY-SHOP
+# index.html
 Baby Dy - Online Makeup Shopping Website
